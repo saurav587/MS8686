@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nobita ❤️ Shizuka World</title>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: sans-serif; background: #fff0f5; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        .header { background: #f06292; color: white; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-shrink: 0; }
+        .header img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid white; object-fit: cover; }
+
+        .conn-box { background: white; padding: 10px; text-align: center; border-bottom: 1px solid #ddd; flex-shrink: 0; }
+        #myIdDisplay { font-weight: bold; color: #f06292; font-size: 14px; background: #ffebee; padding: 2px 8px; border-radius: 10px; }
+        
+        #theater { background: black; width: 100%; height: 200px; flex-shrink: 0; }
+        video { width: 100%; height: 100%; object-fit: contain; }
+
+        .apps { display: flex; gap: 10px; padding: 10px; overflow-x: auto; background: white; border-bottom: 1px solid #ddd; flex-shrink: 0; }
+        .apps a { background: #e3f2fd; padding: 8px 15px; border-radius: 20px; text-decoration: none; color: black; font-size: 12px; font-weight: bold; white-space: nowrap; border: 1px solid #bbdefb; }
+
+        #chat { flex-grow: 1; overflow-y: auto; padding: 15px; background: #e5ddd5; display: flex; flex-direction: column; gap: 10px; }
+        .bubble { padding: 10px; border-radius: 12px; max-width: 80%; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .me { align-self: flex-end; background: #dcf8c6; border-top-right-radius: 2px; }
+        .you { align-self: flex-start; background: white; border-top-left-radius: 2px; }
+        .tag { font-size: 10px; font-weight: bold; display: block; margin-bottom: 3px; color: #555; }
+
+        .foot { padding: 10px; background: white; display: flex; gap: 10px; flex-shrink: 0; }
+        #msgInp { flex-grow: 1; padding: 12px; border-radius: 25px; border: 1px solid #ccc; outline: none; }
+        .send-btn { background: #075e54; color: white; border: none; border-radius: 50%; width: 45px; height: 45px; font-size: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="ms.img.jpg" onerror="this.src='https://i.pinimg.com/originals/94/f9/5d/94f95d51920803870624d6d6f51f4961.jpg'">
+        <b>Nobita ❤️ Shizuka World</b>
+    </div>
+
+    <div class="conn-box">
+        <div>MY ID: <span id="myIdDisplay">Loading...</span></div>
+        <div style="margin-top:8px; display:flex; justify-content:center; gap:5px;">
+            <input type="text" id="targetId" placeholder="Dost ki ID..." style="width:120px; padding:6px; border-radius:10px; border:1px solid #ccc;">
+            <button onclick="window.connectNow()" style="background:#25d366; color:white; border:none; padding:6px 12px; border-radius:15px; font-weight:bold;">Connect</button>
+            <button onclick="window.goLive()" style="background:#0084ff; color:white; border:none; padding:6px 12px; border-radius:15px; font-weight:bold;">Live</button>
+        </div>
+    </div>
+
+    <div id="theater"><video id="remoteVid" autoplay playsinline></video></div>
+
+    <div class="apps">
+        <a href="https://www.ludoking.com" target="_blank">🎲 Ludo King</a>
+        <a href="https://www.youtube.com" target="_blank">📺 YouTube</a>
+        <a href="https://www.hotstar.com" target="_blank">🎬 Hotstar</a>
+        <a href="https://www.jiocinema.com" target="_blank">🎥 JioCinema</a>
+    </div>
+
+    <div id="chat"></div>
+
+    <div class="foot">
+        <input type="text" id="msgInp" placeholder="Likhona...">
+        <button onclick="window.sendNow()" class="send-btn">➤</button>
+    </div>
+
+    <script>
+        // Global Variables
+        var peer = new Peer();
+        var conn = null;
+
+        peer.on('open', function(id) {
+            document.getElementById('myIdDisplay').innerText = id;
+        });
+
+        peer.on('connection', function(c) {
+            conn = c;
+            setupMsgListener();
+            alert("Connect Ho Gaya! ❤️");
+        });
+
+        peer.on('call', function(call) {
+            call.answer();
+            call.on('stream', function(s) {
+                document.getElementById('remoteVid').srcObject = s;
+            });
+        });
+
+        function setupMsgListener() {
+            conn.on('data', function(data) {
+                addChat(data, 'you');
+            });
+        }
+
+        window.connectNow = function() {
+            var id = document.getElementById('targetId').value;
+            if(!id) return alert("ID dalo!");
+            conn = peer.connect(id);
+            conn.on('open', function() {
+                setupMsgListener();
+                alert("Connected Successfully! 💖");
+            });
+        };
+
+        window.goLive = async function() {
+            try {
+                var s = await navigator.mediaDevices.getDisplayMedia({video: true, audio: true});
+                document.getElementById('remoteVid').srcObject = s;
+                var id = document.getElementById('targetId').value;
+                if(id) peer.call(id, s);
+            } catch(e) { alert("Mobile support limited hai."); }
+        };
+
+        window.sendNow = function() {
+            var m = document.getElementById('msgInp').value;
+            if(m && conn) {
+                conn.send(m);
+                addChat(m, 'me');
+                document.getElementById('msgInp').value = "";
+            } else { alert("Pehle Connect karo!"); }
+        };
+
+        function addChat(t, type) {
+            var b = document.getElementById('chat');
+            var d = document.createElement('div');
+            var n = (type === 'me') ? 'Me 😺' : 'You 💖';
+            d.className = 'bubble ' + type;
+            d.innerHTML = '<span class="tag">'+n+'</span>' + t;
+            b.appendChild(d);
+            b.scrollTop = b.scrollHeight;
+        }
+    </script>
+</body>
+</html>
